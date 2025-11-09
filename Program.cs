@@ -9,6 +9,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using NotificationGateway.Data;
 using NotificationGateway.Services;
+using NotificationGateway.Handlers;
 using AspNetCoreRateLimit;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -93,6 +94,10 @@ else
 builder.Services.AddScoped<IIdempotencyService, IdempotencyService>();
 builder.Services.AddScoped<INotificationStatusService, NotificationStatusService>();
 builder.Services.AddSingleton<ICircuitBreakerService, CircuitBreakerService>();
+builder.Services.AddSingleton<IServiceTokenManager, ServiceTokenManager>();
+
+// 4a. Add Service Auth Handler
+builder.Services.AddTransient<ServiceAuthHandler>();
 
 // 5. Add Rate Limiting
 builder.Services.AddMemoryCache();
@@ -102,16 +107,22 @@ builder.Services.AddSingleton<IRateLimitCounterStore, MemoryCacheRateLimitCounte
 builder.Services.AddSingleton<IRateLimitConfiguration, RateLimitConfiguration>();
 builder.Services.AddSingleton<IProcessingStrategy, AsyncKeyLockProcessingStrategy>();
 
-// 6. Add HttpClientFactory for calling microservices with Circuit Breaker
+// 6. Add HttpClientFactory with Service Authentication
 builder.Services.AddHttpClient("UserService", client =>
 {
+    client.BaseAddress = new Uri(builder.Configuration["ServiceUrls:UserService"] ?? "http://localhost:5001");
     client.Timeout = TimeSpan.FromSeconds(10);
-});
+    client.DefaultRequestHeaders.Add("Accept", "application/json");
+})
+.AddHttpMessageHandler<ServiceAuthHandler>();
 
 builder.Services.AddHttpClient("TemplateService", client =>
 {
+    client.BaseAddress = new Uri(builder.Configuration["ServiceUrls:TemplateService"] ?? "http://localhost:5002");
     client.Timeout = TimeSpan.FromSeconds(10);
-});
+    client.DefaultRequestHeaders.Add("Accept", "application/json");
+})
+.AddHttpMessageHandler<ServiceAuthHandler>();
 
 // 7. Add Health Checks
 var healthChecks = builder.Services.AddHealthChecks()
@@ -281,7 +292,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Run Database Migrations
+// Run Database Migrations & Initialize Service Token
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
@@ -290,10 +301,15 @@ using (var scope = app.Services.CreateScope())
         var context = services.GetRequiredService<ApplicationDbContext>();
         await context.Database.MigrateAsync();
         app.Logger.LogInformation("Database migrations applied successfully");
+
+        // Initialize service token
+        var tokenManager = services.GetRequiredService<IServiceTokenManager>();
+        await tokenManager.RefreshTokenAsync();
+        app.Logger.LogInformation("Service token initialized successfully");
     }
     catch (Exception ex)
     {
-        app.Logger.LogError(ex, "An error occurred while migrating the database");
+        app.Logger.LogError(ex, "An error occurred during startup initialization");
     }
 }
 

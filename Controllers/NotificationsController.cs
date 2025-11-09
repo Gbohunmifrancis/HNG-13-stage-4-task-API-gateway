@@ -225,19 +225,34 @@ public class NotificationsController : ControllerBase
         {
             return await _circuitBreakerService.ExecuteAsync(async () =>
             {
-                var userServiceBaseUrl = _configuration["Services:UserService:BaseUrl"] 
-                    ?? "http://localhost:5001";
-
+                // Get the authenticated HTTP client (ServiceAuthHandler will add Bearer token automatically)
                 var client = _httpClientFactory.CreateClient("UserService");
-                client.BaseAddress = new Uri(userServiceBaseUrl);
+                
+                // Add trace ID header for correlation
+                client.DefaultRequestHeaders.Remove("X-Trace-Id");
                 client.DefaultRequestHeaders.Add("X-Trace-Id", traceId);
 
-                var response = await client.GetAsync($"v1/users/{userId}/contact");
+                _logger.LogInformation("Calling UserService for user {UserId} with TraceId: {TraceId}", userId, traceId);
+
+                var response = await client.GetAsync($"/v1/users/{userId}/contact");
 
                 if (response.IsSuccessStatusCode)
                 {
-                    var userContact = await response.Content.ReadFromJsonAsync<UserContactDto>();
-                    return userContact;
+                    var content = await response.Content.ReadAsStringAsync();
+                    var apiResponse = System.Text.Json.JsonSerializer.Deserialize<ApiResponse<UserContactDto>>(content, new System.Text.Json.JsonSerializerOptions
+                    {
+                        PropertyNameCaseInsensitive = true,
+                        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.SnakeCaseLower
+                    });
+
+                    if (apiResponse?.Success == true && apiResponse.Data != null)
+                    {
+                        _logger.LogInformation("Successfully retrieved contact info for user {UserId}", userId);
+                        return apiResponse.Data;
+                    }
+                    
+                    _logger.LogWarning("UserService returned unsuccessful response for user {UserId}", userId);
+                    return null;
                 }
 
                 _logger.LogWarning(
@@ -276,6 +291,7 @@ public class NotificationsController : ControllerBase
         var message = new NotificationMessage
         {
             TraceId = traceId,
+            NotificationId = notificationId.ToString(),
             UserId = request.UserId,
             TemplateKey = request.TemplateKey,
             Variables = request.Variables,

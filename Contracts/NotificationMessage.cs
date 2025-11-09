@@ -7,6 +7,7 @@ namespace NotificationGateway.Contracts;
 public class NotificationMessage : INotificationMessage
 {
     public string TraceId { get; set; } = string.Empty;
+    public string NotificationId { get; set; } = string.Empty;
     public string UserId { get; set; } = string.Empty;
     public string TemplateKey { get; set; } = string.Empty;
     public Dictionary<string, string> Variables { get; set; } = new();
