@@ -1,0 +1,59 @@
+{
+  "Routes": [
+    {
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 5001
+        }
+      ],
+      "DownstreamPathTemplate": "/v1/users/{user_id}/contact",
+      "UpstreamPathTemplate": "/gateway/users/{user_id}/contact",
+      "UpstreamHttpMethod": [ "Get" ],
+      "Key": "user-contact"
+    },
+    {
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 5001
+        }
+      ],
+      "DownstreamPathTemplate": "/v1/users/{user_id}",
+      "UpstreamPathTemplate": "/gateway/users/{user_id}",
+      "UpstreamHttpMethod": [ "Get", "Put", "Delete" ],
+      "Key": "user-details"
+    },
+    {
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 5002
+        }
+      ],
+      "DownstreamPathTemplate": "/v1/templates/{template_key}",
+      "UpstreamPathTemplate": "/gateway/templates/{template_key}",
+      "UpstreamHttpMethod": [ "Get" ],
+      "Key": "template-get"
+    },
+    {
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 5002
+        }
+      ],
+      "DownstreamPathTemplate": "/v1/templates",
+      "UpstreamPathTemplate": "/gateway/templates",
+      "UpstreamHttpMethod": [ "Get", "Post" ],
+      "Key": "template-list"
+    }
+  ],
+  "GlobalConfiguration": {
+    "BaseUrl": "http://localhost:5000"
+  }
+}
