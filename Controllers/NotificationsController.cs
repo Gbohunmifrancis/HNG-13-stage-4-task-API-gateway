@@ -15,7 +15,7 @@ namespace NotificationGateway.Controllers;
 /// Routes messages to appropriate queues (email or push)
 /// </summary>
 [ApiController]
-[Route("v1/notifications")]
+[Route("api/v1/notifications")]
 [Authorize] // Require JWT authentication for all endpoints
 public class NotificationsController : ControllerBase
 {

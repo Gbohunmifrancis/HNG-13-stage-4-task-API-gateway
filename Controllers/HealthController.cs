@@ -9,7 +9,7 @@ namespace NotificationGateway.Controllers;
 /// Health Check Controller with detailed system status
 /// </summary>
 [ApiController]
-[Route("v1")]
+[Route("api/v1")]
 [AllowAnonymous]
 public class HealthController : ControllerBase
 {

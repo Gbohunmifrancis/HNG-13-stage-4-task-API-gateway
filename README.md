@@ -1,8 +1,37 @@
-# Notification Gateway Service
+# Notification Gateway Service v2.0
 
-## Overview
+## 🚀 Overview
 
 The **Notification Gateway Service** is the entry point for the distributed notification system. It acts as an API Gateway using **Ocelot** to route requests to microservices and implements business logic to queue notification messages to RabbitMQ for asynchronous processing.
+
+**Version 2.0** introduces structured types, better validation, priority handling, and improved service-to-service communication.
+
+---
+
+## 📚 Documentation
+
+- **[Microservice Integration Guide](./MICROSERVICE_INTEGRATION_GUIDE.md)** - Complete guide for integrating other services
+- **[Quick Reference](./QUICK_REFERENCE.md)** - Quick start and API reference
+- **[Migration Guide (v1 → v2)](./MIGRATION_GUIDE_v1_to_v2.md)** - Step-by-step migration from v1
+- **[Swagger UI](http://localhost:5000/swagger)** - Interactive API documentation
+
+---
+
+## ✨ What's New in v2.0
+
+### Breaking Changes
+- ✅ **Structured Request Format**: `notification_type` (enum), `template_code`, `request_id`
+- ✅ **UserData Model**: Variables now require `name`, `link`, and optional `meta`
+- ✅ **Simplified Status**: Only `pending`, `delivered`, `failed` (removed `queued`, `sent`)
+- ✅ **Type-Safe Endpoints**: Status updates now include notification type in URL path
+
+### New Features
+- ✅ **Priority Handling**: Prioritize notifications with integer priority levels
+- ✅ **Metadata Support**: Track additional context with flexible metadata field
+- ✅ **Better Idempotency**: Renamed `idempotency_key` to `request_id` for clarity
+- ✅ **Enhanced Validation**: Stronger validation with clear error messages
+
+---
 
 ## Architecture
 
