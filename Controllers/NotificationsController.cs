@@ -58,25 +58,20 @@ public class NotificationsController : ControllerBase
     {
         // 1. GENERATE TRACE ID (Correlation ID)
         var traceId = HttpContext.TraceIdentifier;
-        
-        // Use idempotency key from request or generate one from trace ID
-        var idempotencyKey = !string.IsNullOrWhiteSpace(request.IdempotencyKey) 
-            ? request.IdempotencyKey 
-            : traceId;
 
         _logger.LogInformation(
-            "Received notification request. TraceId: {TraceId}, UserId: {UserId}, TemplateKey: {TemplateKey}, Channel: {Channel}, IdempotencyKey: {IdempotencyKey}",
-            traceId, request.UserId, request.TemplateKey, request.Channel, idempotencyKey);
+            "Received notification request. TraceId: {TraceId}, UserId: {UserId}, TemplateCode: {TemplateCode}, NotificationType: {NotificationType}, RequestId: {RequestId}",
+            traceId, request.UserId, request.TemplateCode, request.NotificationType, request.RequestId);
 
         try
         {
             // 2. VALIDATE REQUEST
-            if (string.IsNullOrWhiteSpace(request.UserId) || string.IsNullOrWhiteSpace(request.TemplateKey))
+            if (string.IsNullOrWhiteSpace(request.UserId) || string.IsNullOrWhiteSpace(request.TemplateCode))
             {
                 return BadRequest(new ApiResponse<object>
                 {
                     Success = false,
-                    Message = "Invalid request: user_id and template_key are required.",
+                    Message = "Invalid request: user_id and template_code are required.",
                     Error = "validation_error"
                 });
             }
@@ -91,26 +86,14 @@ public class NotificationsController : ControllerBase
                 return Forbid();
             }
 
-            // Validate channel
-            var validChannels = new[] { "email", "push", "sms" };
-            if (!validChannels.Contains(request.Channel?.ToLowerInvariant()))
-            {
-                return BadRequest(new ApiResponse<object>
-                {
-                    Success = false,
-                    Message = $"Invalid channel: {request.Channel}. Valid channels are: email, push, sms.",
-                    Error = "validation_error"
-                });
-            }
-
             // 3. CHECK IDEMPOTENCY
-            var (isDuplicate, existingNotificationId) = await _idempotencyService.CheckIdempotencyAsync(idempotencyKey);
+            var (isDuplicate, existingNotificationId) = await _idempotencyService.CheckIdempotencyAsync(request.RequestId);
             
             if (isDuplicate && existingNotificationId.HasValue)
             {
                 _logger.LogInformation(
-                    "Duplicate request detected. IdempotencyKey: {IdempotencyKey}, NotificationId: {NotificationId}",
-                    idempotencyKey, existingNotificationId.Value);
+                    "Duplicate request detected. RequestId: {RequestId}, NotificationId: {NotificationId}",
+                    request.RequestId, existingNotificationId.Value);
 
                 // Return existing notification
                 var existingNotification = await _statusService.GetNotificationAsync(existingNotificationId.Value);
@@ -130,37 +113,35 @@ public class NotificationsController : ControllerBase
             }
 
             // 4. CREATE NOTIFICATION RECORD
+            var notificationType = request.NotificationType.ToString().ToLowerInvariant();
             var notificationRecord = await _statusService.CreateNotificationRecordAsync(
                 request.UserId,
-                request.TemplateKey,
-                request.Channel!.ToLowerInvariant(),
+                request.TemplateCode,
+                notificationType,
                 request.Variables,
-                idempotencyKey,
+                request.Priority,
+                request.Metadata,
+                request.RequestId,
                 traceId);
 
             _logger.LogInformation(
-                "Created notification record. NotificationId: {NotificationId}, IdempotencyKey: {IdempotencyKey}",
-                notificationRecord.Id, idempotencyKey);
+                "Created notification record. NotificationId: {NotificationId}, RequestId: {RequestId}",
+                notificationRecord.Id, request.RequestId);
 
             // 5. CALL USER SERVICE (Optional - for enhanced routing)
             // This can be used to validate user exists or get additional user info
-            // For now, we'll rely on the channel specified in the request
             var userPrefs = await GetUserPreferencesAsync(request.UserId, traceId);
 
-            // 6. ROUTE TO APPROPRIATE QUEUE BASED ON CHANNEL
-            var channel = request.Channel!.ToLowerInvariant();
+            // 6. ROUTE TO APPROPRIATE QUEUE BASED ON NOTIFICATION TYPE
             string queueName;
 
-            switch (channel)
+            switch (request.NotificationType)
             {
-                case "email":
+                case NotificationType.Email:
                     queueName = "email.queue";
                     break;
-                case "push":
+                case NotificationType.Push:
                     queueName = "push.queue";
-                    break;
-                case "sms":
-                    queueName = "sms.queue";
                     break;
                 default:
                     queueName = "email.queue"; // fallback
@@ -171,21 +152,15 @@ public class NotificationsController : ControllerBase
             await PublishToQueueAsync(
                 request, 
                 traceId, 
-                channel, 
+                notificationType, 
                 queueName,
                 notificationRecord.Id);
 
-            // 8. UPDATE STATUS TO QUEUED
-            await _statusService.UpdateStatusAsync(
-                notificationRecord.Id, 
-                NotificationStatus.Queued,
-                null);
-
             _logger.LogInformation(
-                "Notification queued successfully. NotificationId: {NotificationId}, Channel: {Channel}, Queue: {Queue}",
-                notificationRecord.Id, channel, queueName);
+                "Notification queued successfully. NotificationId: {NotificationId}, NotificationType: {NotificationType}, Queue: {Queue}",
+                notificationRecord.Id, notificationType, queueName);
 
-            // 9. RETURN 202 ACCEPTED
+            // 8. RETURN 202 ACCEPTED
             var response = new ApiResponse<object>
             {
                 Success = true,
@@ -194,8 +169,8 @@ public class NotificationsController : ControllerBase
                 { 
                     notification_id = notificationRecord.Id,
                     trace_id = traceId,
-                    channel = channel,
-                    status = NotificationStatus.Queued
+                    notification_type = notificationType,
+                    status = NotificationStatus.Pending
                 }
             };
 
@@ -204,8 +179,8 @@ public class NotificationsController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, 
-                "Error processing notification request. TraceId: {TraceId}, IdempotencyKey: {IdempotencyKey}",
-                traceId, idempotencyKey);
+                "Error processing notification request. TraceId: {TraceId}, RequestId: {RequestId}",
+                traceId, request.RequestId);
 
             return StatusCode(500, new ApiResponse<object>
             {
@@ -225,8 +200,16 @@ public class NotificationsController : ControllerBase
         {
             return await _circuitBreakerService.ExecuteAsync(async () =>
             {
-                // Get the authenticated HTTP client (ServiceAuthHandler will add Bearer token automatically)
-                var client = _httpClientFactory.CreateClient("UserService");
+                // Use direct client (no service auth) - we'll forward the user's token
+                var client = _httpClientFactory.CreateClient("UserServiceDirect");
+                
+                // Forward the user's Authorization token
+                var authHeader = HttpContext.Request.Headers["Authorization"].ToString();
+                if (!string.IsNullOrEmpty(authHeader))
+                {
+                    client.DefaultRequestHeaders.Remove("Authorization");
+                    client.DefaultRequestHeaders.Add("Authorization", authHeader);
+                }
                 
                 // Add trace ID header for correlation
                 client.DefaultRequestHeaders.Remove("X-Trace-Id");
@@ -293,9 +276,11 @@ public class NotificationsController : ControllerBase
             TraceId = traceId,
             NotificationId = notificationId.ToString(),
             UserId = request.UserId,
-            TemplateKey = request.TemplateKey,
+            TemplateCode = request.TemplateCode,
             Variables = request.Variables,
             NotificationType = notificationType,
+            Priority = request.Priority,
+            Metadata = request.Metadata,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -398,14 +383,97 @@ public class NotificationsController : ControllerBase
     }
 
     /// <summary>
+    /// Update notification status (for use by email/push services)
+    /// </summary>
+    [HttpPost("{notificationPreference}/status")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateNotificationStatus(
+        string notificationPreference,
+        [FromBody] StatusUpdateRequest request)
+    {
+        // Validate notification preference
+        var validPreferences = new[] { "email", "push" };
+        if (!validPreferences.Contains(notificationPreference?.ToLowerInvariant()))
+        {
+            return BadRequest(new ApiResponse<object>
+            {
+                Success = false,
+                Message = $"Invalid notification preference: {notificationPreference}. Valid values are: email, push.",
+                Error = "validation_error"
+            });
+        }
+
+        // Parse notification ID
+        if (!Guid.TryParse(request.NotificationId, out var notificationId))
+        {
+            return BadRequest(new ApiResponse<object>
+            {
+                Success = false,
+                Message = "Invalid notification_id format. Must be a valid GUID.",
+                Error = "validation_error"
+            });
+        }
+
+        // Validate status
+        var validStatuses = new[] { "delivered", "pending", "failed" };
+        if (!validStatuses.Contains(request.Status?.ToLowerInvariant()))
+        {
+            return BadRequest(new ApiResponse<object>
+            {
+                Success = false,
+                Message = $"Invalid status: {request.Status}. Valid values are: delivered, pending, failed.",
+                Error = "validation_error"
+            });
+        }
+
+        // Get notification record
+        var notification = await _statusService.GetNotificationAsync(notificationId);
+        if (notification == null)
+        {
+            return NotFound(new ApiResponse<object>
+            {
+                Success = false,
+                Message = "Notification not found.",
+                Error = "not_found"
+            });
+        }
+
+        // Update status
+        await _statusService.UpdateStatusAsync(
+            notificationId,
+            request.Status!.ToLowerInvariant(),
+            request.Error);
+
+        _logger.LogInformation(
+            "Notification status updated. NotificationId: {NotificationId}, Status: {Status}, NotificationPreference: {NotificationPreference}",
+            notificationId, request.Status, notificationPreference);
+
+        return Ok(new ApiResponse<object>
+        {
+            Success = true,
+            Message = "Notification status updated successfully.",
+            Data = new
+            {
+                notification_id = notificationId,
+                status = request.Status.ToLowerInvariant(),
+                updated_at = DateTime.UtcNow
+            }
+        });
+    }
+
+    /// <summary>
     /// Extract authenticated user ID from JWT claims
     /// </summary>
     private string? GetAuthenticatedUserId()
     {
         // Try multiple claim types for flexibility
-        return User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+        // User Service uses "user_id" in the JWT payload
+        return User.FindFirst("user_id")?.Value
+            ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
             ?? User.FindFirst("sub")?.Value
-            ?? User.FindFirst("user_id")?.Value;
+            ?? User.Identity?.Name;
     }
 
     /// <summary>
@@ -413,7 +481,13 @@ public class NotificationsController : ControllerBase
     /// </summary>
     private IEnumerable<string> GetAuthenticatedUserRoles()
     {
-        return User.FindAll(ClaimTypes.Role).Select(c => c.Value);
+        // Try different role claim names
+        var roles = User.FindAll("role").Select(c => c.Value).ToList();
+        if (!roles.Any())
+        {
+            roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
+        }
+        return roles;
     }
 
     /// <summary>

@@ -1,30 +1,82 @@
 {
   "Routes": [
     {
-      "DownstreamScheme": "http",
+      "DownstreamScheme": "https",
       "DownstreamHostAndPorts": [
         {
-          "Host": "localhost",
-          "Port": 5001
+          "Host": "hng-internship-task-production.up.railway.app",
+          "Port": 443
+        }
+      ],
+      "DownstreamPathTemplate": "/v1/auth/login",
+      "UpstreamPathTemplate": "/gateway/auth/login",
+      "UpstreamHttpMethod": [ "Post" ],
+      "Key": "auth-login"
+    },
+    {
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "hng-internship-task-production.up.railway.app",
+          "Port": 443
+        }
+      ],
+      "DownstreamPathTemplate": "/v1/auth/register",
+      "UpstreamPathTemplate": "/gateway/auth/register",
+      "UpstreamHttpMethod": [ "Post" ],
+      "Key": "auth-register"
+    },
+    {
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "hng-internship-task-production.up.railway.app",
+          "Port": 443
+        }
+      ],
+      "DownstreamPathTemplate": "/v1/auth/refresh",
+      "UpstreamPathTemplate": "/gateway/auth/refresh",
+      "UpstreamHttpMethod": [ "Post" ],
+      "Key": "auth-refresh"
+    },
+    {
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "hng-internship-task-production.up.railway.app",
+          "Port": 443
         }
       ],
       "DownstreamPathTemplate": "/v1/users/{user_id}/contact",
       "UpstreamPathTemplate": "/gateway/users/{user_id}/contact",
-      "UpstreamHttpMethod": [ "Get" ],
+      "UpstreamHttpMethod": [ "Get", "Put" ],
       "Key": "user-contact"
     },
     {
-      "DownstreamScheme": "http",
+      "DownstreamScheme": "https",
       "DownstreamHostAndPorts": [
         {
-          "Host": "localhost",
-          "Port": 5001
+          "Host": "hng-internship-task-production.up.railway.app",
+          "Port": 443
         }
       ],
       "DownstreamPathTemplate": "/v1/users/{user_id}",
       "UpstreamPathTemplate": "/gateway/users/{user_id}",
-      "UpstreamHttpMethod": [ "Get", "Put", "Delete" ],
+      "UpstreamHttpMethod": [ "Get", "Put" ],
       "Key": "user-details"
+    },
+    {
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "hng-internship-task-production.up.railway.app",
+          "Port": 443
+        }
+      ],
+      "DownstreamPathTemplate": "/v1/users/{user_id}/push_token",
+      "UpstreamPathTemplate": "/gateway/users/{user_id}/push_token",
+      "UpstreamHttpMethod": [ "Put" ],
+      "Key": "user-push-token"
     },
     {
       "DownstreamScheme": "http",

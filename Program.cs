@@ -108,6 +108,7 @@ builder.Services.AddSingleton<IRateLimitConfiguration, RateLimitConfiguration>()
 builder.Services.AddSingleton<IProcessingStrategy, AsyncKeyLockProcessingStrategy>();
 
 // 6. Add HttpClientFactory with Service Authentication
+// UserService client - for service-to-service calls (uses service token)
 builder.Services.AddHttpClient("UserService", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["ServiceUrls:UserService"] ?? "http://localhost:5001");
@@ -115,6 +116,14 @@ builder.Services.AddHttpClient("UserService", client =>
     client.DefaultRequestHeaders.Add("Accept", "application/json");
 })
 .AddHttpMessageHandler<ServiceAuthHandler>();
+
+// UserServiceDirect client - for user-authenticated calls (forward user's token)
+builder.Services.AddHttpClient("UserServiceDirect", client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["ServiceUrls:UserService"] ?? "http://localhost:5001");
+    client.Timeout = TimeSpan.FromSeconds(10);
+    client.DefaultRequestHeaders.Add("Accept", "application/json");
+});
 
 builder.Services.AddHttpClient("TemplateService", client =>
 {
@@ -159,15 +168,16 @@ builder.Services.AddAuthentication(options =>
     
     options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
     {
-        ValidateIssuer = true,
-        ValidateAudience = true,
+        ValidateIssuer = false, // Allow tokens from User Service with different issuer
+        ValidateAudience = false, // Allow tokens from User Service with different audience
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-        ValidIssuer = jwtSettings["Issuer"],
-        ValidAudience = jwtSettings["Audience"],
         IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(
             System.Text.Encoding.UTF8.GetBytes(secretKey)),
-        ClockSkew = TimeSpan.FromMinutes(5)
+        ClockSkew = TimeSpan.FromMinutes(5),
+        // Map common claim types
+        NameClaimType = "user_id", // User Service uses "user_id" in JWT
+        RoleClaimType = "role"
     };
     
     options.Events = new Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerEvents

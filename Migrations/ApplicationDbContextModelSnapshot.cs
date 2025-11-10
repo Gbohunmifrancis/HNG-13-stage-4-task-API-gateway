@@ -29,12 +29,6 @@ namespace NotificationGateway.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<string>("Channel")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("channel");
-
                     b.Property<string>("CorrelationId")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
@@ -52,19 +46,29 @@ namespace NotificationGateway.Migrations
                         .HasColumnType("text")
                         .HasColumnName("error_message");
 
-                    b.Property<string>("IdempotencyKey")
+                    b.Property<string>("Metadata")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("metadata");
+
+                    b.Property<string>("NotificationType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("notification_type");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer")
+                        .HasColumnName("priority");
+
+                    b.Property<string>("RequestId")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("idempotency_key");
+                        .HasColumnName("request_id");
 
                     b.Property<int>("RetryCount")
                         .HasColumnType("integer")
                         .HasColumnName("retry_count");
-
-                    b.Property<DateTime?>("SentAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("sent_at");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -72,11 +76,11 @@ namespace NotificationGateway.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("status");
 
-                    b.Property<string>("TemplateKey")
+                    b.Property<string>("TemplateCode")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)")
-                        .HasColumnName("template_key");
+                        .HasColumnName("template_code");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -96,7 +100,9 @@ namespace NotificationGateway.Migrations
 
                     b.HasIndex("CorrelationId");
 
-                    b.HasIndex("IdempotencyKey")
+                    b.HasIndex("NotificationType");
+
+                    b.HasIndex("RequestId")
                         .IsUnique();
 
                     b.HasIndex("Status");

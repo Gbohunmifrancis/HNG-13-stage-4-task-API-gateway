@@ -6,8 +6,8 @@ namespace NotificationGateway.Services;
 
 public interface IIdempotencyService
 {
-    Task<(bool isDuplicate, Guid? notificationId)> CheckIdempotencyAsync(string idempotencyKey);
-    Task<NotificationRecord?> GetByIdempotencyKeyAsync(string idempotencyKey);
+    Task<(bool isDuplicate, Guid? notificationId)> CheckIdempotencyAsync(string requestId);
+    Task<NotificationRecord?> GetByRequestIdAsync(string requestId);
 }
 
 public class IdempotencyService : IIdempotencyService
@@ -21,17 +21,17 @@ public class IdempotencyService : IIdempotencyService
         _logger = logger;
     }
 
-    public async Task<(bool isDuplicate, Guid? notificationId)> CheckIdempotencyAsync(string idempotencyKey)
+    public async Task<(bool isDuplicate, Guid? notificationId)> CheckIdempotencyAsync(string requestId)
     {
         try
         {
             var existingRecord = await _context.NotificationRecords
-                .FirstOrDefaultAsync(n => n.IdempotencyKey == idempotencyKey);
+                .FirstOrDefaultAsync(n => n.RequestId == requestId);
 
             if (existingRecord != null)
             {
-                _logger.LogInformation("Duplicate request detected. IdempotencyKey: {IdempotencyKey}, NotificationId: {NotificationId}",
-                    idempotencyKey, existingRecord.Id);
+                _logger.LogInformation("Duplicate request detected. RequestId: {RequestId}, NotificationId: {NotificationId}",
+                    requestId, existingRecord.Id);
                 return (true, existingRecord.Id);
             }
 
@@ -39,14 +39,14 @@ public class IdempotencyService : IIdempotencyService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error checking idempotency for key: {IdempotencyKey}", idempotencyKey);
+            _logger.LogError(ex, "Error checking idempotency for key: {RequestId}", requestId);
             throw;
         }
     }
 
-    public async Task<NotificationRecord?> GetByIdempotencyKeyAsync(string idempotencyKey)
+    public async Task<NotificationRecord?> GetByRequestIdAsync(string requestId)
     {
         return await _context.NotificationRecords
-            .FirstOrDefaultAsync(n => n.IdempotencyKey == idempotencyKey);
+            .FirstOrDefaultAsync(n => n.RequestId == requestId);
     }
 }

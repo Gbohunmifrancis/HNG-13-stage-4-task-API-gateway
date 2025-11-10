@@ -1,3 +1,5 @@
+using NotificationGateway.Models;
+
 namespace NotificationGateway.Contracts;
 
 /// <summary>
@@ -22,19 +24,29 @@ public interface INotificationMessage
     string UserId { get; }
 
     /// <summary>
-    /// Template key identifier
+    /// Template code identifier (can be string or path)
     /// </summary>
-    string TemplateKey { get; }
+    string TemplateCode { get; }
 
     /// <summary>
-    /// Template variables for substitution
+    /// User data containing name, link, and optional meta
     /// </summary>
-    Dictionary<string, string> Variables { get; }
+    UserData Variables { get; }
 
     /// <summary>
-    /// Type of notification (email, push, or sms)
+    /// Type of notification (email or push)
     /// </summary>
     string NotificationType { get; }
+
+    /// <summary>
+    /// Priority of the notification
+    /// </summary>
+    int Priority { get; }
+
+    /// <summary>
+    /// Optional metadata
+    /// </summary>
+    Dictionary<string, object>? Metadata { get; }
 
     /// <summary>
     /// Timestamp when the message was created

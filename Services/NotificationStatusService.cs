@@ -9,10 +9,12 @@ public interface INotificationStatusService
 {
     Task<NotificationRecord> CreateNotificationRecordAsync(
         string userId, 
-        string templateKey, 
-        string channel,
-        Dictionary<string, string>? variables,
-        string idempotencyKey,
+        string templateCode, 
+        string notificationType,
+        object? variables,
+        int priority,
+        Dictionary<string, object>? metadata,
+        string requestId,
         string correlationId);
     
     Task UpdateStatusAsync(Guid notificationId, string status, string? errorMessage = null);
@@ -34,20 +36,24 @@ public class NotificationStatusService : INotificationStatusService
 
     public async Task<NotificationRecord> CreateNotificationRecordAsync(
         string userId,
-        string templateKey,
-        string channel,
-        Dictionary<string, string>? variables,
-        string idempotencyKey,
+        string templateCode,
+        string notificationType,
+        object? variables,
+        int priority,
+        Dictionary<string, object>? metadata,
+        string requestId,
         string correlationId)
     {
         var record = new NotificationRecord
         {
             Id = Guid.NewGuid(),
             UserId = userId,
-            TemplateKey = templateKey,
-            Channel = channel,
-            IdempotencyKey = idempotencyKey,
+            TemplateCode = templateCode,
+            NotificationType = notificationType,
+            RequestId = requestId,
+            Priority = priority,
             Variables = variables != null ? JsonSerializer.Serialize(variables) : null,
+            Metadata = metadata != null ? JsonSerializer.Serialize(metadata) : null,
             Status = "pending",
             CorrelationId = correlationId,
             CreatedAt = DateTime.UtcNow,
@@ -57,8 +63,8 @@ public class NotificationStatusService : INotificationStatusService
         _context.NotificationRecords.Add(record);
         await _context.SaveChangesAsync();
 
-        _logger.LogInformation("Created notification record. Id: {NotificationId}, UserId: {UserId}, Channel: {Channel}",
-            record.Id, userId, channel);
+        _logger.LogInformation("Created notification record. Id: {NotificationId}, UserId: {UserId}, NotificationType: {NotificationType}",
+            record.Id, userId, notificationType);
 
         return record;
     }
@@ -76,15 +82,7 @@ public class NotificationStatusService : INotificationStatusService
         record.UpdatedAt = DateTime.UtcNow;
         record.ErrorMessage = errorMessage;
 
-        if (status == "queued")
-        {
-            // Message has been successfully queued
-        }
-        else if (status == "sent")
-        {
-            record.SentAt = DateTime.UtcNow;
-        }
-        else if (status == "delivered")
+        if (status == "delivered")
         {
             record.DeliveredAt = DateTime.UtcNow;
         }

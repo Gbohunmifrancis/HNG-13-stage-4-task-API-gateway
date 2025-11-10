@@ -11,9 +11,9 @@ public class NotificationRecord
     public Guid Id { get; set; }
 
     [Required]
-    [Column("idempotency_key")]
+    [Column("request_id")]
     [MaxLength(255)]
-    public string IdempotencyKey { get; set; } = string.Empty;
+    public string RequestId { get; set; } = string.Empty;
 
     [Required]
     [Column("user_id")]
@@ -21,20 +21,27 @@ public class NotificationRecord
     public string UserId { get; set; } = string.Empty;
 
     [Required]
-    [Column("template_key")]
+    [Column("template_code")]
     [MaxLength(255)]
-    public string TemplateKey { get; set; } = string.Empty;
+    public string TemplateCode { get; set; } = string.Empty;
 
-    [Column("channel")]
+    [Required]
+    [Column("notification_type")]
     [MaxLength(50)]
-    public string Channel { get; set; } = "email"; // email, push, sms
+    public string NotificationType { get; set; } = "email"; // email, push
 
     [Column("status")]
     [MaxLength(50)]
-    public string Status { get; set; } = "pending"; // pending, queued, sent, delivered, failed
+    public string Status { get; set; } = "pending"; // pending, delivered, failed
+
+    [Column("priority")]
+    public int Priority { get; set; } = 0;
 
     [Column("variables", TypeName = "jsonb")]
     public string? Variables { get; set; }
+
+    [Column("metadata", TypeName = "jsonb")]
+    public string? Metadata { get; set; }
 
     [Column("error_message")]
     public string? ErrorMessage { get; set; }
@@ -47,9 +54,6 @@ public class NotificationRecord
 
     [Column("updated_at")]
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
-
-    [Column("sent_at")]
-    public DateTime? SentAt { get; set; }
 
     [Column("delivered_at")]
     public DateTime? DeliveredAt { get; set; }

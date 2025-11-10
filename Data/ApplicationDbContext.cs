@@ -16,9 +16,9 @@ public class ApplicationDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Create unique index on idempotency_key for idempotency
+        // Create unique index on request_id for idempotency
         modelBuilder.Entity<NotificationRecord>()
-            .HasIndex(n => n.IdempotencyKey)
+            .HasIndex(n => n.RequestId)
             .IsUnique();
 
         // Create index on user_id for faster lookups
@@ -28,6 +28,10 @@ public class ApplicationDbContext : DbContext
         // Create index on status for status tracking queries
         modelBuilder.Entity<NotificationRecord>()
             .HasIndex(n => n.Status);
+
+        // Create index on notification_type for filtering
+        modelBuilder.Entity<NotificationRecord>()
+            .HasIndex(n => n.NotificationType);
 
         // Create index on correlation_id for tracking
         modelBuilder.Entity<NotificationRecord>()
