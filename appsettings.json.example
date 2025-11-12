@@ -10,35 +10,35 @@
   "AllowedHosts": "*",
   
   "ConnectionStrings": {
-    "DefaultConnection": "Host=c57oa7dm3pc281.cluster-czrs8kj4isg7.us-east-1.rds.amazonaws.com;Port=5432;Database=dds227ubj1citc;Username=u15bj8tns7gguq;Password=pf3fb48b7d0df6aa8909f2a5f09dda00c04ae2431b25ec47662ce2ecab6c9ac5d;SSL Mode=Require;Trust Server Certificate=true"
+    "DefaultConnection": "Host=your-postgres-host;Port=5432;Database=your-database;Username=your-username;Password=your-password;SSL Mode=Require;Trust Server Certificate=true"
   },
   
   "Jwt": {
-    "SecretKey": "5c6e661381893c932c1288337df8a444",
-    "Issuer": "https://hng-internship-task-production.up.railway.app",
-    "Audience": "https://hng-internship-task-production.up.railway.app"
+    "SecretKey": "your-jwt-secret-key-min-32-characters",
+    "Issuer": "https://your-issuer-url.com",
+    "Audience": "https://your-audience-url.com"
   },
 
   "ServiceAuth": {
     "ServiceName": "NotificationGateway",
     "ClientId": "notification_gateway_client",
     "ClientSecret": "your-secure-client-secret-change-in-production",
-    "ServiceJwtSecret": "5c6e661381893c932c1288337df8a444"
+    "ServiceJwtSecret": "your-service-jwt-secret-key"
   },
 
   "ServiceUrls": {
-    "UserService": "https://hng-internship-task-production.up.railway.app",
-    "TemplateService": "https://template-micro-service-production.up.railway.app"
+    "UserService": "https://your-user-service-url.com",
+    "TemplateService": "https://your-template-service-url.com"
   },
   
   "RabbitMQ": {
     "Enabled": true,
-    "Host": "chimpanzee.rmq.cloudamqp.com",
+    "Host": "your-rabbitmq-host.com",
     "Port": 5672,
-    "VirtualHost": "nbocdqri",
-    "Username": "nbocdqri",
-    "Password": "d6tovLFnK1_4NTGEn8pLtXXDE5-Hwj7T",
-    "ConnectionString": "amqps://nbocdqri:d6tovLFnK1_4NTGEn8pLtXXDE5-Hwj7T@chimpanzee.rmq.cloudamqp.com/nbocdqri"
+    "VirtualHost": "your-vhost",
+    "Username": "your-username",
+    "Password": "your-password",
+    "ConnectionString": "amqps://username:password@host/vhost"
   },
 
   "Redis": {
@@ -57,10 +57,10 @@
 
   "Services": {
     "UserService": {
-      "BaseUrl": "https://hng-internship-task-production.up.railway.app"
+      "BaseUrl": "https://your-user-service-url.com"
     },
     "TemplateService": {
-      "BaseUrl": "https://template-micro-service-production.up.railway.app"
+      "BaseUrl": "https://your-template-service-url.com"
     }
   },
 
