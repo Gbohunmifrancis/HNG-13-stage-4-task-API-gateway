@@ -15,6 +15,29 @@ The **Notification Gateway Service** is the entry point for the distributed noti
 - **[Migration Guide (v1 → v2)](./MIGRATION_GUIDE_v1_to_v2.md)** - Step-by-step migration from v1
 - **[Swagger UI](http://localhost:5000/swagger)** - Interactive API documentation
 
+## 🔌 Connected Services
+
+- **User Service**: https://hng-internship-task-production.up.railway.app
+- **Template Service**: https://template-micro-service-production.up.railway.app
+- **RabbitMQ**: CloudAMQP (chimpanzee.rmq.cloudamqp.com)
+
+## 🛣️ Gateway Routes (Ocelot Proxy)
+
+### User Service Routes
+- `POST /gateway/auth/login` → User Service login
+- `POST /gateway/auth/register` → User Service registration
+- `POST /gateway/auth/refresh` → Refresh JWT token
+- `GET /gateway/users/{user_id}` → Get user details
+- `GET /gateway/users/{user_id}/contact` → Get user contact info
+- `PUT /gateway/users/{user_id}/push_token` → Update push token
+
+### Template Service Routes
+- `GET /gateway/templates` → List all templates (with pagination & filtering)
+- `POST /gateway/templates` → Create new template
+- `GET /gateway/templates/{id}` → Get template by ID
+- `PATCH /gateway/templates/{id}` → Update template
+- `GET /gateway/templates/health` → Template service health check
+
 ---
 
 ## ✨ What's New in v2.0

@@ -177,30 +177,42 @@ builder.Services.AddAuthentication(options =>
         ClockSkew = TimeSpan.FromMinutes(5),
         // Map common claim types
         NameClaimType = "user_id", // User Service uses "user_id" in JWT
-        RoleClaimType = "role"
+        RoleClaimType = "role",
+        // Try multiple claim types for user_id
+        RequireExpirationTime = true,
+        RequireSignedTokens = true
     };
+    
+    // Add detailed logging for debugging
+    options.IncludeErrorDetails = true;
+    options.SaveToken = true;
     
     options.Events = new Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerEvents
     {
+        OnMessageReceived = context =>
+        {
+            // Extract token from Authorization header or query string
+            var token = context.Request.Headers["Authorization"].FirstOrDefault()?.Split(" ").Last();
+            
+            if (string.IsNullOrEmpty(token))
+            {
+                token = context.Request.Query["access_token"].FirstOrDefault();
+            }
+            
+            if (!string.IsNullOrEmpty(token))
+            {
+                context.Token = token;
+            }
+            
+            return Task.CompletedTask;
+        },
         OnAuthenticationFailed = context =>
         {
             var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
             logger.LogWarning("Authentication failed: {Error}", context.Exception.Message);
             
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            context.Response.ContentType = "application/json";
-            
-            var errorResponse = System.Text.Json.JsonSerializer.Serialize(new
-            {
-                success = false,
-                message = "Authentication failed. Please login to get a valid token.",
-                error = "unauthorized",
-                details = context.Exception.GetType().Name == "SecurityTokenExpiredException" 
-                    ? "Token has expired. Please login again." 
-                    : "Invalid or missing authentication token."
-            });
-            
-            return context.Response.WriteAsync(errorResponse);
+            // Don't write response here, let OnChallenge handle it
+            return Task.CompletedTask;
         },
         OnChallenge = context =>
         {
@@ -208,7 +220,18 @@ builder.Services.AddAuthentication(options =>
             context.HandleResponse();
             
             var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
-            logger.LogWarning("Authentication challenge: Missing or invalid token");
+            
+            // Check if we have an Authorization header at all
+            var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
+            
+            if (string.IsNullOrEmpty(authHeader))
+            {
+                logger.LogWarning("Authentication challenge: No Authorization header provided");
+            }
+            else
+            {
+                logger.LogWarning("Authentication challenge: Invalid token provided");
+            }
             
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             context.Response.ContentType = "application/json";
@@ -216,9 +239,9 @@ builder.Services.AddAuthentication(options =>
             var errorResponse = System.Text.Json.JsonSerializer.Serialize(new
             {
                 success = false,
-                message = "Authentication required. Please login first to obtain an access token.",
+                message = "Authentication required. Please provide a valid access token.",
                 error = "unauthorized",
-                hint = "Use POST /v1/auth/login to get a token, then include it in the Authorization header: Bearer <token>"
+                hint = "Include your JWT token in the Authorization header as: Bearer <your-token>"
             });
             
             return context.Response.WriteAsync(errorResponse);
@@ -243,8 +266,28 @@ builder.Services.AddAuthentication(options =>
         OnTokenValidated = context =>
         {
             var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
-            var userId = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-            logger.LogInformation("Token validated for user: {UserId}", userId);
+            
+            // Log all claims for debugging
+            if (context.Principal?.Claims != null)
+            {
+                var claims = string.Join(", ", context.Principal.Claims.Select(c => $"{c.Type}={c.Value}"));
+                logger.LogInformation("Token validated. Claims: {Claims}", claims);
+                
+                // Try to find user_id in various claim types
+                var userId = context.Principal.FindFirst("user_id")?.Value 
+                    ?? context.Principal.FindFirst("sub")?.Value
+                    ?? context.Principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                    
+                if (!string.IsNullOrEmpty(userId))
+                {
+                    logger.LogInformation("Token validated for user: {UserId}", userId);
+                }
+                else
+                {
+                    logger.LogWarning("Token validated but no user_id claim found");
+                }
+            }
+            
             return Task.CompletedTask;
         }
     };

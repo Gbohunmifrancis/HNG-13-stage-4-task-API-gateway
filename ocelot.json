@@ -79,30 +79,43 @@
       "Key": "user-push-token"
     },
     {
-      "DownstreamScheme": "http",
+      "DownstreamScheme": "https",
       "DownstreamHostAndPorts": [
         {
-          "Host": "localhost",
-          "Port": 5002
+          "Host": "template-micro-service-production.up.railway.app",
+          "Port": 443
         }
       ],
-      "DownstreamPathTemplate": "/v1/templates/{template_key}",
-      "UpstreamPathTemplate": "/gateway/templates/{template_key}",
-      "UpstreamHttpMethod": [ "Get" ],
-      "Key": "template-get"
+      "DownstreamPathTemplate": "/templates/{id}",
+      "UpstreamPathTemplate": "/gateway/templates/{id}",
+      "UpstreamHttpMethod": [ "Get", "Patch" ],
+      "Key": "template-by-id"
     },
     {
-      "DownstreamScheme": "http",
+      "DownstreamScheme": "https",
       "DownstreamHostAndPorts": [
         {
-          "Host": "localhost",
-          "Port": 5002
+          "Host": "template-micro-service-production.up.railway.app",
+          "Port": 443
         }
       ],
-      "DownstreamPathTemplate": "/v1/templates",
+      "DownstreamPathTemplate": "/templates",
       "UpstreamPathTemplate": "/gateway/templates",
       "UpstreamHttpMethod": [ "Get", "Post" ],
       "Key": "template-list"
+    },
+    {
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "template-micro-service-production.up.railway.app",
+          "Port": 443
+        }
+      ],
+      "DownstreamPathTemplate": "/health",
+      "UpstreamPathTemplate": "/gateway/templates/health",
+      "UpstreamHttpMethod": [ "Get" ],
+      "Key": "template-health"
     }
   ],
   "GlobalConfiguration": {
