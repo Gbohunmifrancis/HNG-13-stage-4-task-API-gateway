@@ -90,7 +90,38 @@ else
     });
 }
 
-// 4. Add Custom Services
+// 4. Configure Redis
+var redisEnabled = builder.Configuration.GetValue<bool>("Redis:Enabled", false);
+
+if (redisEnabled)
+{
+    var redisConfig = new StackExchange.Redis.ConfigurationOptions
+    {
+        EndPoints = { { builder.Configuration["Redis:Host"] ?? "localhost", 
+                       builder.Configuration.GetValue<int>("Redis:Port", 6379) } },
+        User = builder.Configuration["Redis:User"],
+        Password = builder.Configuration["Redis:Password"],
+        AbortOnConnectFail = builder.Configuration.GetValue<bool>("Redis:AbortOnConnectFail", false),
+        ConnectTimeout = builder.Configuration.GetValue<int>("Redis:ConnectTimeout", 5000),
+        SyncTimeout = builder.Configuration.GetValue<int>("Redis:SyncTimeout", 5000),
+        Ssl = true,
+        SslProtocols = System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13
+    };
+
+    var multiplexer = StackExchange.Redis.ConnectionMultiplexer.Connect(redisConfig);
+    builder.Services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(multiplexer);
+    builder.Services.AddSingleton<ICacheService, RedisCacheService>();
+    
+    Console.WriteLine("✅ Redis configured successfully");
+}
+else
+{
+    // Add a null cache service if Redis is disabled
+    builder.Services.AddSingleton<ICacheService, NullCacheService>();
+    Console.WriteLine("⚠️ Redis is disabled, using NullCacheService");
+}
+
+// 5. Add Custom Services
 builder.Services.AddScoped<IIdempotencyService, IdempotencyService>();
 builder.Services.AddScoped<INotificationStatusService, NotificationStatusService>();
 builder.Services.AddSingleton<ICircuitBreakerService, CircuitBreakerService>();
@@ -137,6 +168,15 @@ builder.Services.AddHttpClient("TemplateService", client =>
 var healthChecks = builder.Services.AddHealthChecks()
     .AddCheck("self", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy())
     .AddNpgSql(builder.Configuration.GetConnectionString("DefaultConnection") ?? "", name: "database");
+
+// Add Redis health check if Redis is enabled
+if (redisEnabled)
+{
+    healthChecks.AddRedis(
+        builder.Configuration["Redis:ConnectionString"] ?? "localhost:6379",
+        name: "redis",
+        timeout: TimeSpan.FromSeconds(5));
+}
 
 // Only add RabbitMQ health check if RabbitMQ is enabled
 if (useRabbitMq)

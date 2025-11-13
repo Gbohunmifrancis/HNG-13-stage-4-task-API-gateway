@@ -43,7 +43,11 @@
 
   "Redis": {
     "Enabled": true,
-    "ConnectionString": "localhost:6379",
+    "Host": "your-redis-host.com",
+    "Port": 6379,
+    "User": "default",
+    "Password": "your-redis-password",
+    "ConnectionString": "your-redis-host.com:6379,password=your-password,user=default,ssl=true,abortConnect=false",
     "InstanceName": "NotificationGateway:",
     "AbortOnConnectFail": false,
     "ConnectTimeout": 5000,
