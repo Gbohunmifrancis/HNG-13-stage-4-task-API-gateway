@@ -1,23 +1,36 @@
-# Notification Gateway Service v2.0
+﻿# Notification Gateway Service v2.0
 
-## 🚀 Overview
+##  Related Microservices
+
+This Notification Gateway integrates with the following microservices in the ecosystem:
+
+| Service | Repository | Live URL |
+|---------|-----------|----------|
+| **Template Service** | [amiabl-programr/template-micro-service](https://github.com/amiabl-programr/template-micro-service) | [template-micro-service-production.up.railway.app](https://template-micro-service-production.up.railway.app) |
+| **User Service** | [U22099/HNG-Backend-Task-5](https://github.com/U22099/HNG-Backend-Task-5) | [hng-internship-task-production.up.railway.app](https://hng-internship-task-production.up.railway.app) |
+| **Email Service** | [psalmtium/email-service-handle](https://github.com/psalmtium/email-service-handle) |  Coming soon |
+| **Push Service** | [Gbohunmifrancis/HNG-13-stage-4-task-Push-Service](https://github.com/Gbohunmifrancis/HNG-13-stage-4-task-Push-Service) | [stage-4-push-service-2be39a9dd466.herokuapp.com/swagger](https://stage-4-push-service-2be39a9dd466.herokuapp.com/swagger/index.html) |
+
+---
+
+##  Overview
 
 The **Notification Gateway Service** is a high-performance, distributed API Gateway built with **.NET 8.0** that serves as the central entry point for a microservices-based notification system. It implements the **API Gateway pattern** using **Ocelot** for service proxying, combines custom business logic for notification processing, and leverages **RabbitMQ** for asynchronous message queueing.
 
 **Version 2.0** introduces Redis caching, structured notification types, enhanced idempotency handling, priority-based routing, comprehensive validation, and production-ready reliability features including circuit breakers and exponential backoff retry mechanisms.
 
 ### Key Capabilities
-- 🎯 **API Gateway**: Unified entry point for multiple microservices
-- 📬 **Multi-Channel Notifications**: Email, Push, SMS support via message queuing
-- 🔄 **Async Processing**: Non-blocking notification delivery via RabbitMQ
-- 💾 **Redis Caching**: Distributed caching for user preferences and idempotency
-- ⚡ **High Performance**: Handles 1,000+ notifications/minute with sub-100ms gateway response times
-- 🔒 **Production Ready**: Circuit breakers, retry logic, health checks, and rate limiting
-- 📊 **Enterprise Grade**: PostgreSQL persistence, comprehensive logging, and monitoring hooks
+-  **API Gateway**: Unified entry point for multiple microservices
+-  **Multi-Channel Notifications**: Email, Push, SMS support via message queuing
+-  **Async Processing**: Non-blocking notification delivery via RabbitMQ
+-  **Redis Caching**: Distributed caching for user preferences and idempotency
+-  **High Performance**: Handles 1,000+ notifications/minute with sub-100ms gateway response times
+-  **Production Ready**: Circuit breakers, retry logic, health checks, and rate limiting
+-  **Enterprise Grade**: PostgreSQL persistence, comprehensive logging, and monitoring hooks
 
 ---
 
-## � Table of Contents
+##  Table of Contents
 
 - [Architecture](#architecture)
 - [Features](#features)
@@ -35,38 +48,38 @@ The **Notification Gateway Service** is a high-performance, distributed API Gate
 - [Troubleshooting](#troubleshooting)
 - [Contributing](#contributing)
 
-## 🛣️ Gateway Routes (Ocelot Proxy)
+##  Gateway Routes (Ocelot Proxy)
 
 ### User Service Routes
-- `POST /gateway/auth/login` → User Service login
-- `POST /gateway/auth/register` → User Service registration
-- `POST /gateway/auth/refresh` → Refresh JWT token
-- `GET /gateway/users/{user_id}` → Get user details
-- `GET /gateway/users/{user_id}/contact` → Get user contact info
-- `PUT /gateway/users/{user_id}/push_token` → Update push token
+- `POST /gateway/auth/login`  User Service login
+- `POST /gateway/auth/register`  User Service registration
+- `POST /gateway/auth/refresh`  Refresh JWT token
+- `GET /gateway/users/{user_id}`  Get user details
+- `GET /gateway/users/{user_id}/contact`  Get user contact info
+- `PUT /gateway/users/{user_id}/push_token`  Update push token
 
 ### Template Service Routes
-- `GET /gateway/templates` → List all templates (with pagination & filtering)
-- `POST /gateway/templates` → Create new template
-- `GET /gateway/templates/{id}` → Get template by ID
-- `PATCH /gateway/templates/{id}` → Update template
-- `GET /gateway/templates/health` → Template service health check
+- `GET /gateway/templates`  List all templates (with pagination & filtering)
+- `POST /gateway/templates`  Create new template
+- `GET /gateway/templates/{id}`  Get template by ID
+- `PATCH /gateway/templates/{id}`  Update template
+- `GET /gateway/templates/health`  Template service health check
 
 ---
 
-## ✨ What's New in v2.0
+##  What's New in v2.0
 
 ### Breaking Changes
-- ✅ **Structured Request Format**: `notification_type` (enum), `template_code`, `request_id`
-- ✅ **UserData Model**: Variables now require `name`, `link`, and optional `meta`
-- ✅ **Simplified Status**: Only `pending`, `delivered`, `failed` (removed `queued`, `sent`)
-- ✅ **Type-Safe Endpoints**: Status updates now include notification type in URL path
+-  **Structured Request Format**: `notification_type` (enum), `template_code`, `request_id`
+-  **UserData Model**: Variables now require `name`, `link`, and optional `meta`
+-  **Simplified Status**: Only `pending`, `delivered`, `failed` (removed `queued`, `sent`)
+-  **Type-Safe Endpoints**: Status updates now include notification type in URL path
 
 ### New Features
-- ✅ **Priority Handling**: Prioritize notifications with integer priority levels
-- ✅ **Metadata Support**: Track additional context with flexible metadata field
-- ✅ **Better Idempotency**: Renamed `idempotency_key` to `request_id` for clarity
-- ✅ **Enhanced Validation**: Stronger validation with clear error messages
+-  **Priority Handling**: Prioritize notifications with integer priority levels
+-  **Metadata Support**: Track additional context with flexible metadata field
+-  **Better Idempotency**: Renamed `idempotency_key` to `request_id` for clarity
+-  **Enhanced Validation**: Stronger validation with clear error messages
 
 ---
 
@@ -82,128 +95,128 @@ The service implements a **hybrid microservices gateway pattern** combining:
 ### System Architecture Diagram
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    NOTIFICATION GATEWAY SERVICE                      │
-│                         (Port 5000/5132)                             │
-│  ┌───────────────────────────────────────────────────────────────┐  │
-│  │                 Ocelot API Gateway Layer                      │  │
-│  │  • Routes: /gateway/users/*  → User Service                  │  │
-│  │  • Routes: /gateway/templates/* → Template Service           │  │
-│  │  • Authentication & Rate Limiting                            │  │
-│  └───────────────────────────────────────────────────────────────┘  │
-│  ┌───────────────────────────────────────────────────────────────┐  │
-│  │                    Redis Caching Layer                        │  │
-│  │  • User preferences cache (5 min TTL)                        │  │
-│  │  • Idempotency keys (1 hour TTL)                             │  │
-│  │  • Distributed rate limiting                                 │  │
-│  └───────────────────────────────────────────────────────────────┘  │
-│  ┌───────────────────────────────────────────────────────────────┐  │
-│  │           NotificationsController (Custom Logic)              │  │
-│  │  • POST /v1/notifications                                     │  │
-│  │  • Validates requests                                         │  │
-│  │  • Generates request IDs (idempotency)                       │  │
-│  │  • Checks cache → Calls User Service                         │  │
-│  │  • Routes to appropriate queues                              │  │
-│  └───────────────────────────────────────────────────────────────┘  │
-│  ┌───────────────────────────────────────────────────────────────┐  │
-│  │                    MassTransit Layer                          │  │
-│  │  • Circuit Breaker (trips after 15 failures)                 │  │
-│  │  • Retry Logic (exponential backoff, 5 attempts)             │  │
-│  │  • Message Publishing to RabbitMQ                            │  │
-│  └───────────────────────────────────────────────────────────────┘  │
-│  ┌───────────────────────────────────────────────────────────────┐  │
-│  │              PostgreSQL Database Layer                        │  │
-│  │  • Notification records & status tracking                    │  │
-│  │  • Idempotency enforcement                                   │  │
-│  └───────────────────────────────────────────────────────────────┘  │
-└─────────────────┬─────────────────────────┬─────────────────────────┘
-                  │                         │
-                  │ REST                    │ AMQP
-                  │                         │
-      ┌───────────▼──────────┐    ┌────────▼──────────────────────────┐
-      │   USER SERVICE       │    │      RABBITMQ BROKER              │
-      │                      │    │  Exchange: notifications.direct   │
-      │ • User profiles      │    │  Type: Direct                     │
-      │ • Contact info       │    └────────┬──────────────┬───────────┘
-      │ • Preferences        │             │              │
-      └──────────────────────┘             │              │
-                                           │              │
-      ┌────────────────────────────────────┼──────────────┤
-      │                                    │              │
-┌─────▼──────────┐              ┌─────────▼───┐   ┌──────▼──────────┐
-│ email.queue    │              │ push.queue  │   │  failed.queue   │
-│                │              │             │   │  (Dead Letter)  │
-│ • Welcome      │              │ • Mobile    │   │                 │
-│ • Verification │              │ • Web Push  │   │ • Permanent     │
-│ • Notifications│              │ • Alerts    │   │   Failures      │
-└────────┬───────┘              └──────┬──────┘   └─────────────────┘
-         │                             │
-         │ Consumes                    │ Consumes
-         │                             │
-┌────────▼──────────┐          ┌───────▼─────────────┐
-│  EMAIL SERVICE    │          │   PUSH SERVICE      │
-│                   │          │                     │
-│ • Template fill   │          │ • FCM/OneSignal     │
-│ • SMTP/SendGrid   │          │ • Web Push          │
-│ • Delivery status │          │ • Token validation  │
-└───────────────────┘          └─────────────────────┘
-         │                             │
-         │                             │
-         └──────────┬──────────────────┘
-                    │
-         ┌──────────▼──────────┐
-         │  TEMPLATE SERVICE   │
-         │                     │
-         │ • Template storage  │
-         │ • Version control   │
-         │ • Multi-language    │
-         └─────────────────────┘
+
+                    NOTIFICATION GATEWAY SERVICE                      
+                         (Port 5000/5132)                             
+    
+                   Ocelot API Gateway Layer                        
+     Routes: /gateway/users/*   User Service                    
+     Routes: /gateway/templates/*  Template Service             
+     Authentication & Rate Limiting                              
+    
+    
+                      Redis Caching Layer                          
+     User preferences cache (5 min TTL)                          
+     Idempotency keys (1 hour TTL)                               
+     Distributed rate limiting                                   
+    
+    
+             NotificationsController (Custom Logic)                
+     POST /v1/notifications                                       
+     Validates requests                                           
+     Generates request IDs (idempotency)                         
+     Checks cache  Calls User Service                           
+     Routes to appropriate queues                                
+    
+    
+                      MassTransit Layer                            
+     Circuit Breaker (trips after 15 failures)                   
+     Retry Logic (exponential backoff, 5 attempts)               
+     Message Publishing to RabbitMQ                              
+    
+    
+                PostgreSQL Database Layer                          
+     Notification records & status tracking                      
+     Idempotency enforcement                                     
+    
+
+                                           
+                   REST                     AMQP
+                                           
+          
+         USER SERVICE                 RABBITMQ BROKER              
+                                  Exchange: notifications.direct   
+        User profiles            Type: Direct                     
+        Contact info           
+        Preferences                                   
+                                 
+                                                         
+      
+                                                        
+                 
+ email.queue                   push.queue       failed.queue   
+                                                (Dead Letter)  
+  Welcome                      Mobile                        
+  Verification                 Web Push       Permanent     
+  Notifications                Alerts          Failures      
+                 
+                                      
+          Consumes                     Consumes
+                                      
+          
+  EMAIL SERVICE                 PUSH SERVICE      
+                                                  
+  Template fill               FCM/OneSignal     
+  SMTP/SendGrid               Web Push          
+  Delivery status             Token validation  
+          
+                                      
+                                      
+         
+                    
+         
+           TEMPLATE SERVICE   
+                              
+           Template storage  
+           Version control   
+           Multi-language    
+         
 ```
 
 ### Request Flow
 
 **POST /v1/notifications** processing pipeline:
 
-1. **Request Validation** → Validate required fields (user_id, template_code, notification_type)
-2. **Idempotency Check** → Check Redis cache → Check PostgreSQL database
-3. **User Preference Lookup** → Check Redis cache → Call User Service (with circuit breaker)
-4. **Cache User Data** → Store preferences in Redis (5 min TTL)
-5. **Route Decision** → Determine email/push queues based on preferences
-6. **Message Publishing** → Publish to RabbitMQ with retry logic (5 attempts, exponential backoff)
-7. **Database Persistence** → Save notification record to PostgreSQL
-8. **Response** → Return 202 Accepted with notification ID
+1. **Request Validation**  Validate required fields (user_id, template_code, notification_type)
+2. **Idempotency Check**  Check Redis cache  Check PostgreSQL database
+3. **User Preference Lookup**  Check Redis cache  Call User Service (with circuit breaker)
+4. **Cache User Data**  Store preferences in Redis (5 min TTL)
+5. **Route Decision**  Determine email/push queues based on preferences
+6. **Message Publishing**  Publish to RabbitMQ with retry logic (5 attempts, exponential backoff)
+7. **Database Persistence**  Save notification record to PostgreSQL
+8. **Response**  Return 202 Accepted with notification ID
 
 ## Features
 
-### 1. ✅ Entry Point for Notifications
+### 1.  Entry Point for Notifications
 - Validates and authenticates requests
 - Generates unique trace IDs for correlation
 - Returns 202 Accepted for async processing
 
-### 2. ✅ Queue Routing
+### 2.  Queue Routing
 - Routes to `email.queue` or `push.queue` based on user preferences
 - Supports multiple notification channels per request
 - Implements idempotency via trace IDs
 
-### 3. ✅ Service Discovery & Proxy
+### 3.  Service Discovery & Proxy
 - Proxies requests to User Service and Template Service
 - Configurable service endpoints via `ocelot.json`
 
-### 4. ✅ Circuit Breaker Pattern
+### 4.  Circuit Breaker Pattern
 - Prevents cascading failures
 - Automatically trips after 15 failures
 - Resets after 5 minutes
 
-### 5. ✅ Retry System
-- Exponential backoff (1s → 30s)
+### 5.  Retry System
+- Exponential backoff (1s  30s)
 - Up to 5 retries per message
 - Failed messages route to dead-letter queue
 
-### 6. ✅ Health Checks
+### 6.  Health Checks
 - `/health` endpoint for monitoring
 - Checks RabbitMQ connection status
 
-### 7. ✅ snake_case Naming Convention
+### 7.  snake_case Naming Convention
 - All JSON request/response fields follow snake_case
 - Configured globally via `JsonNamingPolicy`
 
@@ -392,7 +405,7 @@ Edit `appsettings.json` with your configuration:
 }
 ```
 
-**⚠️ Security Note**: Never commit `appsettings.json` with real credentials to version control!
+** Security Note**: Never commit `appsettings.json` with real credentials to version control!
 
 ### 5. Run Database Migrations
 
@@ -865,18 +878,18 @@ Returns the health status of the service and its dependencies.
 These endpoints transparently proxy to downstream services:
 
 #### User Service Routes
-- **`POST /gateway/auth/login`** → User Service authentication
-- **`POST /gateway/auth/register`** → User registration
-- **`GET /gateway/users/{user_id}`** → Get user profile
-- **`GET /gateway/users/{user_id}/contact`** → Get user contact info
-- **`PUT /gateway/users/{user_id}/push_token`** → Update push notification token
+- **`POST /gateway/auth/login`**  User Service authentication
+- **`POST /gateway/auth/register`**  User registration
+- **`GET /gateway/users/{user_id}`**  Get user profile
+- **`GET /gateway/users/{user_id}/contact`**  Get user contact info
+- **`PUT /gateway/users/{user_id}/push_token`**  Update push notification token
 
 #### Template Service Routes
-- **`GET /gateway/templates`** → List all templates (paginated)
-- **`POST /gateway/templates`** → Create new template
-- **`GET /gateway/templates/{id}`** → Get template by ID
-- **`PATCH /gateway/templates/{id}`** → Update template
-- **`DELETE /gateway/templates/{id}`** → Delete template
+- **`GET /gateway/templates`**  List all templates (paginated)
+- **`POST /gateway/templates`**  Create new template
+- **`GET /gateway/templates/{id}`**  Get template by ID
+- **`PATCH /gateway/templates/{id}`**  Update template
+- **`DELETE /gateway/templates/{id}`**  Delete template
 
 ---
 
@@ -921,18 +934,18 @@ The service implements a multi-layer caching strategy using Redis for optimal pe
 
 **User Preferences Lookup:**
 ```
-1. Check Redis cache → If HIT, return cached data
-2. If MISS → Call User Service API
+1. Check Redis cache  If HIT, return cached data
+2. If MISS  Call User Service API
 3. Store result in Redis with 5-minute TTL
 4. Return data to caller
 ```
 
 **Idempotency Checking:**
 ```
-1. Check Redis for request_id → If EXISTS, return 409 Conflict
-2. If NOT EXISTS → Check PostgreSQL database
-3. If found in DB → Cache in Redis and return existing notification
-4. If not found → Process new request and cache
+1. Check Redis for request_id  If EXISTS, return 409 Conflict
+2. If NOT EXISTS  Check PostgreSQL database
+3. If found in DB  Cache in Redis and return existing notification
+4. If not found  Process new request and cache
 ```
 
 ### Cache Invalidation
@@ -1216,10 +1229,10 @@ View:
 
 ## Performance Targets
 
-- ✅ API Gateway response < 100ms
-- ✅ Handles 1,000+ notifications/minute
-- ✅ 99.5% delivery success rate (with retries)
-- ✅ Horizontal scaling support
+-  API Gateway response < 100ms
+-  Handles 1,000+ notifications/minute
+-  99.5% delivery success rate (with retries)
+-  Horizontal scaling support
 
 ## Deployment
 
@@ -1529,19 +1542,19 @@ Error: Address already in use
 
 ```
 NotificationGateway/
-├── Controllers/
-│   └── NotificationsController.cs   # Main notification endpoint
-├── Models/
-│   ├── ApiResponse.cs                # Standard response wrapper
-│   ├── NotificationRequest.cs        # Request DTO
-│   └── UserContactDto.cs             # User service response
-├── Contracts/
-│   ├── INotificationMessage.cs       # Message interface
-│   └── NotificationMessage.cs        # Message implementation
-├── Program.cs                         # Service configuration
-├── ocelot.json                        # Gateway routing rules
-├── appsettings.json                   # Configuration
-└── NotificationGateway.csproj        # Project file
+ Controllers/
+    NotificationsController.cs   # Main notification endpoint
+ Models/
+    ApiResponse.cs                # Standard response wrapper
+    NotificationRequest.cs        # Request DTO
+    UserContactDto.cs             # User service response
+ Contracts/
+    INotificationMessage.cs       # Message interface
+    NotificationMessage.cs        # Message implementation
+ Program.cs                         # Service configuration
+ ocelot.json                        # Gateway routing rules
+ appsettings.json                   # Configuration
+ NotificationGateway.csproj        # Project file
 ```
 
 ## Next Steps
@@ -1562,4 +1575,4 @@ MIT
 
 ---
 
-**Built with ❤️ for HNG Stage 4 Backend Task**
+**Built with  for HNG Stage 4 Backend Task**
